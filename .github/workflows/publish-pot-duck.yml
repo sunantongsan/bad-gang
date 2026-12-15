@@ -15,7 +15,7 @@ jobs:
           git init --quiet source
           git -C source remote add origin https://github.com/sunantongsan/cockro2.git
           git -C source sparse-checkout set roblox play
-          git -C source fetch --quiet --depth=1 --filter=blob:none origin 6ff78365dd0d1dcd573fa8eba7da9270c126bc25
+          git -C source fetch --quiet --depth=1 --filter=blob:none origin 32ce7423b4e37cc2a500e8f952112f98adda81d0
           git -C source checkout --quiet --detach FETCH_HEAD
           python3 source/roblox/build.py "$RUNNER_TEMP/Pot-Duck.rbxlx"
           curl -fsSL -o "$RUNNER_TEMP/lune.zip" https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
@@ -42,6 +42,9 @@ jobs:
           local client = check:GetService("StarterPlayer").StarterPlayerScripts.PotDuck.Source
           assert(client:find("rbxassetid://96743404431614", 1, true) and client:find("rbxassetid://127716723704499", 1, true))
           assert(client:find("rbxassetid://89828059796965", 1, true), "Missing water and rocket artwork")
+          for _, id in {"117685363522377", "118513243598078", "77571614486110"} do
+            assert(client:find("rbxassetid://" .. id, 1, true), "Missing exit sound " .. id)
+          end
           fs.writeFile("Pot-Duck.rbxl", binary)
           LUA
           ./lune run convert.luau
