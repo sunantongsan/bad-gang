@@ -8,14 +8,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Build the approved three-level place
+      - name: Build the 30-level place
         shell: bash
         run: |
           set -euo pipefail
           git init --quiet source
           git -C source remote add origin https://github.com/sunantongsan/cockro2.git
           git -C source sparse-checkout set roblox play
-          git -C source fetch --quiet --depth=1 --filter=blob:none origin 4a06c6ebe349a58b99e643f965b9d240c04b17eb
+          git -C source fetch --quiet --depth=1 --filter=blob:none origin d13958d7b532da89996d922b23741535899688c5
           git -C source checkout --quiet --detach FETCH_HEAD
           python3 source/roblox/build.py "$RUNNER_TEMP/Pot-Duck.rbxlx"
           curl -fsSL -o "$RUNNER_TEMP/lune.zip" https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
@@ -36,6 +36,10 @@ jobs:
           assert(check:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("PotDuck"))
           assert(check:GetService("StarterGui").ScreenOrientation == roblox.Enum.ScreenOrientation.Portrait)
           assert(root.Artwork.Source:find("rbxassetid://102504151284822", 1, true))
+          local levelCount = select(2, root.Levels.Source:gsub("wakeTaps=", ""))
+          assert(levelCount == 30, "Missing ponds")
+          local client = check:GetService("StarterPlayer").StarterPlayerScripts.PotDuck.Source
+          assert(client:find("rbxassetid://96743404431614", 1, true) and client:find("rbxassetid://127716723704499", 1, true))
           fs.writeFile("Pot-Duck.rbxl", binary)
           LUA
           ./lune run convert.luau
