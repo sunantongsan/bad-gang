@@ -1,0 +1,54 @@
+name: Publish Pot Duck to Roblox
+on: workflow_dispatch
+permissions: {}
+concurrency: pot-duck-place-publish
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Build the approved three-level place
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet source
+          git -C source remote add origin https://github.com/sunantongsan/cockro2.git
+          git -C source sparse-checkout set roblox play
+          git -C source fetch --quiet --depth=1 --filter=blob:none origin f8de3e450871c763d712843d0933f4ac2beb6a08
+          git -C source checkout --quiet --detach FETCH_HEAD
+          python3 -m venv "$RUNNER_TEMP/buildenv"
+          "$RUNNER_TEMP/buildenv/bin/pip" install --only-binary=:all: Pillow==11.3.0 zstandard==0.24.0
+          "$RUNNER_TEMP/buildenv/bin/python" source/roblox/build.py "$RUNNER_TEMP/Pot-Duck.rbxlx"
+      - name: Upload and verify the Roblox revision
+        shell: bash
+        env:
+          ROBLOX_KEY: ${{ secrets.POT_DUCK_ROBLOX_PUBLISH_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ROBLOX_KEY" ]]; then
+            echo 'Missing Pot Duck publishing secret'
+            exit 1
+          fi
+          place=99883890546602
+          api=https://apis.roblox.com/assets/v1
+          reply=$(curl --silent --show-error --fail-with-body --max-time 90 -X PATCH "$api/assets/$place" \
+            -H "x-api-key: $ROBLOX_KEY" \
+            -F "request={\"assetId\":$place,\"assetType\":\"Place\",\"published\":true}" \
+            -F "fileContent=@$RUNNER_TEMP/Pot-Duck.rbxlx;type=application/xml")
+          operation=$(jq -er '.path | select(test("^operations/[a-zA-Z0-9_-]+$"))' <<< "$reply")
+          for attempt in {1..60}; do
+            reply=$(curl --silent --show-error --fail --retry 2 --max-time 25 -H "x-api-key: $ROBLOX_KEY" "$api/$operation")
+            if jq -e '.error != null' <<< "$reply" >/dev/null; then
+              jq -c '.error' <<< "$reply"
+              exit 1
+            fi
+            if jq -e '.done == true' <<< "$reply" >/dev/null; then
+              revision=$(jq -er --arg target "assets/$place" '.response | select(.path == $target and .isPublished == true) | .revisionId | select(. != null)' <<< "$reply")
+              echo "Published Pot Duck place $place, revision $revision" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "Timed out waiting for $operation"
+          exit 1
