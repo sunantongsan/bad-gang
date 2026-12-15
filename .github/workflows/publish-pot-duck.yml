@@ -20,6 +20,23 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/buildenv"
           "$RUNNER_TEMP/buildenv/bin/pip" install --only-binary=:all: Pillow==11.3.0 zstandard==0.24.0
           "$RUNNER_TEMP/buildenv/bin/python" source/roblox/build.py "$RUNNER_TEMP/Pot-Duck.rbxlx"
+          curl -fsSL -o "$RUNNER_TEMP/lune.zip" https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
+          echo "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e  $RUNNER_TEMP/lune.zip" | sha256sum -c -
+          cd "$RUNNER_TEMP"
+          unzip -q lune.zip lune
+          chmod +x lune
+          cat > convert.luau <<'LUA'
+          local fs = require("@lune/fs")
+          local roblox = require("@lune/roblox")
+          local place = roblox.deserializePlace(fs.readFile("Pot-Duck.rbxlx"))
+          local binary = roblox.serializePlace(place)
+          local check = roblox.deserializePlace(binary)
+          local root = check:GetService("ReplicatedStorage"):FindFirstChild("PotDuck")
+          assert(root and root:FindFirstChild("Levels") and root:FindFirstChild("Art"))
+          assert(check:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("PotDuck"))
+          fs.writeFile("Pot-Duck.rbxl", binary)
+          LUA
+          ./lune run convert.luau
       - name: Upload and verify the Roblox revision
         shell: bash
         env:
@@ -35,7 +52,7 @@ jobs:
           reply=$(curl --silent --show-error --fail-with-body --max-time 90 -X PATCH "$api/assets/$place" \
             -H "x-api-key: $ROBLOX_KEY" \
             -F "request={\"assetId\":$place,\"assetType\":\"Place\",\"published\":true}" \
-            -F "fileContent=@$RUNNER_TEMP/Pot-Duck.rbxlx;type=application/xml")
+            -F "fileContent=@$RUNNER_TEMP/Pot-Duck.rbxl;type=application/octet-stream")
           operation=$(jq -er '.path | select(test("^operations/[a-zA-Z0-9_-]+$"))' <<< "$reply")
           for attempt in {1..60}; do
             reply=$(curl --silent --show-error --fail --retry 2 --max-time 25 -H "x-api-key: $ROBLOX_KEY" "$api/$operation")
