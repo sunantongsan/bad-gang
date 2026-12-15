@@ -15,7 +15,7 @@ jobs:
           git init --quiet source
           git -C source remote add origin https://github.com/sunantongsan/cockro2.git
           git -C source sparse-checkout set roblox play
-          git -C source fetch --quiet --depth=1 --filter=blob:none origin 431d2a101be24979944ac9471de5802a4b5b481e
+          git -C source fetch --quiet --depth=1 --filter=blob:none origin ba0d41d1bb98d9ee7f1c0b37744463dc2bf2220e
           git -C source checkout --quiet --detach FETCH_HEAD
           python3 source/roblox/build.py "$RUNNER_TEMP/Pot-Duck.rbxlx"
           curl -fsSL -o "$RUNNER_TEMP/lune.zip" https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
