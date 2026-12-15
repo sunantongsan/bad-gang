@@ -28,7 +28,9 @@ jobs:
           cat > convert.luau <<'LUA'
           local fs = require("@lune/fs")
           local roblox = require("@lune/roblox")
-          local place = roblox.deserializePlace(fs.readFile("Pot-Duck.rbxlx"))
+          local xml = fs.readFile("Pot-Duck.rbxlx"):gsub("^<%?xml.-%?>%s*", "", 1)
+          assert(xml:sub(1, 7) == "<roblox")
+          local place = roblox.deserializePlace(xml)
           local binary = roblox.serializePlace(place)
           local check = roblox.deserializePlace(binary)
           local root = check:GetService("ReplicatedStorage"):FindFirstChild("PotDuck")
